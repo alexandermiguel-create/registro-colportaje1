@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Colportaje</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Fuente moderna de Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Círculos decorativos de fondo para resaltar el efecto cristal -->
+    <div class="background-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <main class="container">
+        <header class="glass-card header">
+            <h1>📖 Registro de Colportaje</h1>
+            <p>Control de ventas, inversión y cálculo del 10%</p>
+        </header>
+
+        <!-- Tarjetas de resumen financiero -->
+        <section class="summary-grid">
+            <div class="glass-card summary-box">
+                <span class="label">Total Vendido</span>
+                <h2 id="totalVentas">$0.00</h2>
+            </div>
+            <div class="glass-card summary-box highlight">
+                <span class="label">10% de Ventas Totales</span>
+                <h2 id="diezPorCiento">$0.00</h2>
+            </div>
+            <div class="glass-card summary-box">
+                <span class="label">Ganancia Neta</span>
+                <h2 id="gananciaNeta">$0.00</h2>
+            </div>
+        </section>
+
+        <!-- Formulario de registro -->
+        <section class="glass-card form-section">
+            <h3>Agregar Nuevo Libro</h3>
+            <form id="registroForm">
+                <div class="input-group">
+                    <label for="nombreLibro">Nombre del Libro</label>
+                    <input type="text" id="nombreLibro" placeholder="Ej. El Conflicto de los Siglos" required>
+                </div>
+
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="precioCompra">Precio de Compra ($)</label>
+                        <input type="number" id="precioCompra" step="0.01" min="0" placeholder="0.00" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="precioVenta">Precio de Venta ($)</label>
+                        <input type="number" id="precioVenta" step="0.01" min="0" placeholder="0.00" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit">+ Registrar Venta</button>
+            </form>
+        </section>
+
+        <!-- Tabla de registros -->
+        <section class="glass-card table-section">
+            <div class="table-header">
+                <h3>Historial de Libros</h3>
+                <button id="btnLimpiar" class="btn-clear" title="Borrar todos los registros">Limpiar todo</button>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Libro</th>
+                            <th>Compra</th>
+                            <th>Venta</th>
+                            <th>Ganancia</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaCuerpo">
+                        <!-- Los registros se insertan aquí dinámicamente -->
+                    </tbody>
+                </table>
+                <p id="mensajeVacio" class="empty-msg">Aún no hay libros registrados.</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById('registroForm');
+        const tablaCuerpo = document.getElementById('tablaCuerpo');
+        const mensajeVacio = document.getElementById('mensajeVacio');
+        const totalVentasEl = document.getElementById('totalVentas');
+        const diezPorCientoEl = document.getElementById('diezPorCiento');
+        const gananciaNetaEl = document.getElementById('gananciaNeta');
+        const btnLimpiar = document.getElementById('btnLimpiar');
+
+        // Cargar registros guardados en el navegador o iniciar arreglo vacío
+        let registros = JSON.parse(localStorage.getItem('colportaje_registros')) || [];
+
+        // Formatear números a moneda
+        const formatoMoneda = (valor) => {
+            return new Intl.NumberFormat('es-MX', {
+                style: 'currency',
+                currency: 'MXN'
+            }).format(valor);
+        };
+
+        // Renderizar tabla y actualizar cálculos
+        function actualizarUI() {
+            tablaCuerpo.innerHTML = '';
+
+            let sumaVentas = 0;
+            let sumaCompras = 0;
+
+            if (registros.length === 0) {
+                mensajeVacio.style.display = 'block';
+            } else {
+                mensajeVacio.style.display = 'none';
+            }
+
+            registros.forEach((item, index) => {
+                const ganancia = item.venta - item.compra;
+                sumaVentas += item.venta;
+                sumaCompras += item.compra;
+
+                const fila = document.createElement('tr');
+                fila.innerHTML = `
+                    <td><strong>${item.nombre}</strong></td>
+                    <td>${formatoMoneda(item.compra)}</td>
+                    <td>${formatoMoneda(item.venta)}</td>
+                    <td class="${ganancia >= 0 ? 'positivo' : 'negativo'}">${formatoMoneda(ganancia)}</td>
+                    <td>
+                        <button class="btn-delete" onclick="eliminarRegistro(${index})" title="Eliminar">✕</button>
+                    </td>
+                `;
+                tablaCuerpo.appendChild(fila);
+            });
+
+            const diezPorCiento = sumaVentas * 0.10;
+            const gananciaTotal = sumaVentas - sumaCompras;
+
+            totalVentasEl.textContent = formatoMoneda(sumaVentas);
+            diezPorCientoEl.textContent = formatoMoneda(diezPorCiento);
+            gananciaNetaEl.textContent = formatoMoneda(gananciaTotal);
+
+            // Guardar en localStorage
+            localStorage.setItem('colportaje_registros', JSON.stringify(registros));
+        }
+
+        // Agregar nuevo registro
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const nombre = document.getElementById('nombreLibro').value.trim();
+            const compra = parseFloat(document.getElementById('precioCompra').value);
+            const venta = parseFloat(document.getElementById('precioVenta').value);
+
+            if (!nombre || isNaN(compra) || isNaN(venta)) return;
+
+            registros.push({ nombre, compra, venta });
+            form.reset();
+            actualizarUI();
+        });
+
+        // Eliminar un registro individual
+        window.eliminarRegistro = (index) => {
+            registros.splice(index, 1);
+            actualizarUI();
+        };
+
+        // Limpiar todos los registros
+        btnLimpiar.addEventListener('click', () => {
+            if (registros.length > 0 && confirm('¿Seguro que deseas borrar todo el historial?')) {
+                registros = [];
+                actualizarUI();
+            }
+        });
+
+        // Inicializar vista al cargar
+        actualizarUI();
+    </script>
+</body>
+</html>
